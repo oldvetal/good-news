@@ -14,7 +14,7 @@ FEEDS = [
 MODEL = os.environ.get("CLAUDE_MODEL", "claude-haiku-5-5")
 MAX_NEW = 12      # скільки нових статей обробляти за один запуск
 KEEP = 300        # скільки новин зберігати
-NEWS, SEEN = Path("news.json"), Path("seen.json")
+NEWS, SEEN = Path("news.json"), Path("processed.json")
 
 PROMPT = """Ти редактор застосунку з позитивними новинами. Нижче стаття з RSS.
 Відповідай ТІЛЬКИ одним JSON-об'єктом без пояснень:
@@ -59,11 +59,12 @@ def main():
                 todo.append(q.pop(0))
     added = []
     for e in todo:
-        seen.add(e.link)
         try:
             prompt = PROMPT.replace("{title}", clean(e.get("title"))).replace("{summary}", clean(e.get("summary")))
-            r = client.messages.create(model=MODEL, max_tokens=600, messages=[{"role": "user", "content": prompt}])
-            d = json.loads(re.search(r"\{.*\}", r.content[0].text, re.S).group(0))
+            r = client.messages.create(model=MODEL, max_tokens=4000, messages=[{"role": "user", "content": prompt}])
+            txt = "".join(b.text for b in r.content if getattr(b, "type", "") == "text")
+            d = json.loads(re.search(r"\{.*\}", txt, re.S).group(0))
+            seen.add(e.link)
             if not d.get("positive"):
                 continue
             added.append({"f": flag(d.get("country")), "c": d.get("country_uk") or "Світ",
