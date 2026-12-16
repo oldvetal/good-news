@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Гарні новини</title>
+<meta name="claude:search" content="Простий застосунок, який випадково показує одну реальну позитивну новину з різних країн світу. Натискаєш «Ще одну» і отримуєш наступну картку з прапором, країною та коротким текстом. Світлий і темний режим, схожий на мобільний застосунок.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#f08a24">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Гарні новини">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#fff8ec;--card:#ffffff;--text:#2b2620;--muted:#7a6f62;--accent:#f08a24;--accent-text:#fff;--line:#f0e4d0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1814;--card:#28221c;--text:#f5ede1;--muted:#b3a794;--accent:#f5a04a;--accent-text:#1c1814;--line:#3a3128}}
+:root[data-theme="dark"]{--bg:#1c1814;--card:#28221c;--text:#f5ede1;--muted:#b3a794;--accent:#f5a04a;--accent-text:#1c1814;--line:#3a3128}
+html{height:100%}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Color Emoji",sans-serif;display:flex;flex-direction:column;align-items:center;padding:24px 16px}
+h1{font-size:1.3rem;margin:8px 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:28px 24px;max-width:440px;width:100%;box-sizing:border-box;box-shadow:0 8px 30px rgba(0,0,0,.08);animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.flag{font-size:4rem;line-height:1.2;font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif}
+.country{color:var(--muted);font-size:.9rem;margin:8px 0 14px;letter-spacing:.04em;text-transform:uppercase}
+.title{font-size:1.35rem;font-weight:700;margin:0 0 12px;line-height:1.3}
+.text{line-height:1.55;margin:0 0 18px}
+.src{font-size:.9rem;color:var(--accent);text-decoration:none;font-weight:600}
+.btns{display:flex;gap:10px;margin-top:22px;max-width:440px;width:100%}
+button{flex:1;font:inherit;font-weight:700;border:0;border-radius:16px;padding:16px;cursor:pointer}
+#next{background:var(--accent);color:var(--accent-text);flex:2}
+#share{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.note{color:var(--muted);font-size:.8rem;max-width:440px;text-align:center;margin-top:22px;line-height:1.4}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:440px;margin-bottom:16px}
+.chip{flex:none;padding:8px 14px;font-weight:600;font-size:.85rem;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px}
+.chip.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+</style>
+</head>
+<body>
+<h1>🌈 Гарні новини зі світу</h1>
+<div class="chips" id="chips"><button class="chip on" data-k="all">Усі</button><button class="chip" data-k="u">🇺🇦 Україна</button><button class="chip" data-k="n">🐾 Природа і тварини</button><button class="chip" data-k="e">☀️ Екологія</button><button class="chip" data-k="h">💊 Здоров’я</button><button class="chip" data-k="p">🤝 Люди</button><button class="chip" data-k="a">🚗 Авто</button></div>
+<div class="card" id="card"></div>
+<div class="btns"><button id="share">Поділитися</button><button id="next">Ще одну ✨</button></div>
+<p class="note">Прототип: короткі переклади й переказ новин з Good Good Good. Повна історія — за посиланням на джерело.</p>
+<script>
+var SRC="https://www.goodgoodgood.co/goodnews";
+var NEWS=[
+{f:"🇧🇷",c:"Бразилія",t:"Горбатих китів побільшало майже в десять разів",x:"За 24 роки популяція горбатих китів біля узбережжя Бразилії зросла приблизно з 3 400 до 30 000. Дослідники за допомогою цифрової фотографії та ШІ виявили ключовий міграційний коридор повз Ріо-де-Жанейро."},
+{f:"🇲🇽",c:"Мексика",t:"Тварини офіційно визнані такими, що відчувають",x:"Парламент Мексики одноголосно ухвалив перший комплексний федеральний закон про захист тварин. Він стосується домашніх улюбленців, ферм, лабораторій та інших сфер."},
+{f:"🇨🇦",c:"Канада",t:"Голограми зберігають мудрість старійшин",x:"Народ Na-Cho Nyäk Dun разом з Карлтонським університетом в Оттаві використовує реалістичні голограми, щоб зберегти розповіді й мови старійшин для майбутніх поколінь."},
+{f:"🇺🇸",c:"США",t:"Перші ліки від рідкісної м’язової дистрофії",x:"23 листопада FDA схвалило перше в історії лікування будь-якої форми поясно-кінцевої м’язової дистрофії. Для багатьох сімей це перша реальна надія."},
+{f:"🇺🇸",c:"США, Канзас",t:"Мешканці відстояли домівку чорнолапих тхорів",x:"Лінія електропередач довжиною 180 миль могла звести нанівець 20 років відновлення цього зникаючого виду. Жителі Канзасу чинили опір — і перемогли."},
+{f:"🇺🇸",c:"США",t:"Синагоги переходять на сонячну енергію",x:"Єврейська неприбуткова організація допомогла синагогам у шести штатах встановити сонячні панелі. Вони вже згенерували 7,6 млн кВт·год чистої енергії."},
+{f:"🇺🇸",c:"США / світ",t:"Два ютубери здійснили один із найбільших благодійних проєктів",x:"Джиммі Дональдсон (MrBeast) і Марк Робер втретє об’єднали зусилля в благодійному челенджі #TeamWater, мета якого — чиста вода для людей."},
+{f:"🇮🇹",c:"Італія",t:"Олімпійське селище стане житлом для містян",x:"Після Зимових Олімпійських ігор 2026 року Олімпійське селище в Мілані перетвориться на субсидоване житло для місцевих жителів."},
+{f:"🇺🇸",c:"США, Коннектикут",t:"Мала держава, а сонячних шкіл — на п’ятому місці",x:"Коннектикут — третій найменший штат, але за потужністю сонячних панелей на шкільних дахах посідає п’яте місце в країні. А за часткою шкіл із сонячною енергією — друге."},
+{f:"🇺🇸",c:"США, Детройт",t:"Понад 50 000 людей допомогли 88-річному касиру",x:"Відео з 88-річним ветераном і касиром Едом Бамбасом побачили тисячі людей. Понад 50 000 з них об’єдналися, щоб йому допомогти."},
+{f:"🇮🇪",c:"Ірландія, Корк",t:"Кожне четверте нове авто в Корку — електричне",x:"З січня по листопад 2026 року в графстві Корк зареєстрували 4 390 нових електромобілів. Це 28,3% усіх нових авто, тоді як у 2025 році було 16%.",u:"https://www.thecork.ie/2026/12/15/corks-electric-car-boom-is-creating-a-new-chapter-for-older-combustion-vehicles/"},
+{f:"🇬🇧",c:"Велика Британія",t:"Електромобілі — вже третина нових авто",x:"Частка повністю електричних авто серед нових продажів сягнула третини. Це якраз відповідає урядовій цілі в 33% на 2026 рік.",u:"https://electrek.co/guides/electric-vehicles/page/2/"},
+{f:"🇬🇧",c:"Велика Британія",t:"Ринок службових авто знову росте",x:"Після років спаду ринок службових авто відроджується, і майже повністю завдяки електромобілям. За даними HMRC, з’явилося на 80 000 більше користувачів таких авто.",u:"https://www.fleetpoint.org/electric-vehicles-2/company-cars/electric-vehicles-are-driving-the-company-car-boom/"},
+{f:"🇧🇴",c:"Болівія",t:"Болівія хоче безмитно пустити електромобілі",x:"Президент Родріго Пас заявив, що уряд хоче впускати електромобілі без мита. За його словами, цього року в країні придбали понад 8 000 електромобілів.",u:"https://www.riotimesonline.com/la-paz-backs-duty-free-electric-cars-bolivia/"},
+{f:"🇺🇸",c:"США",t:"Система Ford BlueCruise проїхала мільярд миль без рук",x:"Помічник водія Ford BlueCruise, що дозволяє їхати без рук на кермі, досяг позначки в 1 мільярд миль. Про це повідомила сама компанія.",u:"https://insideevs.com/hong-kongs-thunder-power-claims-to-have-technological-edge-over-tesla/"},
+{f:"🇮🇳",c:"Індія",t:"В Індії запустили перший швидкісний електропором",x:"Шведська компанія Candela запустила в Індії перший високошвидкісний електричний пором на підводних крилах. Він має скоротити поїздки в Мумбаї в години пік.",u:"https://evpowered.co.uk/news/"},
+{f:"🇺🇦",c:"Україна, Гостомель",t:"З палаючого притулку врятували майже 150 тварин",x:"У приватному притулку в Гостомелі сталася пожежа, але рятувальникам ДСНС вдалося врятувати майже 150 собак і котів.",u:"https://www.village.com.ua/village/city/city-news/379443-u-privatnomu-pritulku-v-gostomeli-stalasya-pozhezha-nbsp-vryatuvali-mayzhe-150-nbsp-tvarin"},
+{f:"🇺🇦",c:"Україна, Херсонщина",t:"«Котячий десант»: дрон перевіз шістьох котів через Дніпро",x:"Нацгвардійці важким дроном вивезли через Дніпро шістьох пухнастих із заблокованих Олешок.",u:"https://tvoemisto.tv/uk/news/11712-kotyachyy-desant-yak-natshvardiytsi-vazhkym-dronom-cherez-dnipro-vryatuvaly-shistokh-pukhnastykh-iz-zablokovanykh-oleshok"},
+{f:"🇺🇦",c:"Україна, Чорнобиль",t:"З пожежі врятували червонокнижне лосеня",x:"У Чорнобильській зоні вогнеборці витягли з пожежі лосеня, занесене до Червоної книги України.",u:"https://nikvesti.com/news/incidents/318233-chornobyl-firefighters-save-red-book-fawn"},
+{f:"🇺🇦",c:"Україна, Одещина",t:"В одеських лісах знову з’явилися благородні олені",x:"В Одеській області в лісах уперше за десятиліття помітили благородних оленів.",u:"https://www.ukrinform.ua/tag-tvarini"},
+{f:"🇺🇦",c:"Україна, Вінниччина",t:"На Вінниччині створили заказник «Ховрашів’я»",x:"Вінницька обласна рада ухвалила рішення створити новий ландшафтний заказник місцевого значення «Ховрашів’я».",u:"https://www.ukrinform.ua/tag-tvarini"},
+{f:"🇺🇦",c:"Україна, Антарктида",t:"На українській станції народилося перше тюленя сезону",x:"На острові Вінтер поблизу станції «Академік Вернадський» з’явилося перше цього сезону тюленя Ведделла.",u:"https://www.ukrinform.ua/tag-tvarini"},
+{f:"🇺🇦",c:"Україна",t:"UAnimals за місяць допомогли близько 13 600 тваринам",x:"За звітом зоозахисної організації UAnimals, лише в січні 2026 року вона допомогла приблизно 13 600 тваринам.",u:"https://uanimals.org/en/report/january-2026/"},
+{f:"🇺🇦",c:"Україна, Миколаїв",t:"Патрульні врятували пораненого хижого птаха",x:"У Миколаєві патрульні помітили на проїжджій частині вулиці пораненого хижого птаха й врятували його.",u:"https://nikvesti.com/news/incidents/323862-mykolaievi-patrulni-vriatuvaly-poranenoho-khyzhoho-ptakha"},
+{f:"🇺🇦",c:"Україна, Стебник",t:"Рятувальники визволили косулю, що застрягла в паркані",x:"У Стебнику на Дрогобиччині рятувальники та поліцейські визволили дику косулю, яка застрягла в металевому паркані.",u:"https://galinfo.com.ua/news/na_drogobychchyni_ryatuvalnyky_ta_politseyski_vryatuvaly_lisovu_kosulyu_yaka_zastryagla_v_parkani_449490"},
+{f:"🇵🇱",c:"Польща",t:"З болота врятували стадо зубрів",x:"У Польщі тваринам прийшли на допомогу, і з болота вдалося врятувати цілу групу зубрів.",u:"https://ua.korrespondent.net/world/4935745-u-polschi-iz-bolota-vriatuvaly-stado-zubriv"}
+];
+var deck=[],last=-1,cur=null;
+function pick(){if(!deck.length){deck=NEWS.map(function(_,i){return i});for(var i=deck.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=deck[i];deck[i]=deck[j];deck[j]=t}if(deck[deck.length-1]===last&&deck.length>1){deck.unshift(deck.pop())}}last=deck.pop();return NEWS[last]}
+function show(){cur=pick();var c=document.getElementById("card");c.style.animation="none";void c.offsetWidth;c.style.animation="";
+c.innerHTML='<div class="flag">'+cur.f+'</div><div class="country">'+cur.c+'</div><h2 class="title">'+cur.t+'</h2><p class="text">'+cur.x+'</p><a class="src" href="'+SRC+'" target="_blank" rel="noopener">Читати джерело →</a>'}
+document.getElementById("next").onclick=show;
+document.getElementById("share").onclick=function(){var s=cur.f+" "+cur.t+"\n"+cur.x;try{if(navigator.share){navigator.share({text:s});return}if(navigator.clipboard){navigator.clipboard.writeText(s);this.textContent="Скопійовано ✓";var b=this;setTimeout(function(){b.textContent="Поділитися"},1500)}}catch(e){}};
+var META=[["🐋","n"],["🐾","n"],["🗣️","p"],["💊","h"],["🦡","n"],["☀️","e"],["💧","p"],["🏠","p"],["🏫","e"],["🤝","p"]];
+META.push(["🚗","a"],["🚗","a"],["🚗","a"],["🚗","a"],["🚗","a"],["🚤","a"],["🐕","n"],["🐱","n"],["🦌","n"],["🦌","n"],["🐿️","n"],["🦭","n"],["🐾","n"],["🦅","n"],["🦌","n"],["🦬","n"]);
+NEWS.forEach(function(n,i){n.e=META[i][0];n.k=META[i][1]});
+var filter="all";
+function pick(){if(!deck.length){NEWS.forEach(function(n,i){if(filter==="all"||n.k===filter||(filter==="u"&&n.f==="🇺🇦"))deck.push(i)});for(var i=deck.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=deck[i];deck[i]=deck[j];deck[j]=t}if(deck.length>1&&deck[deck.length-1]===last){deck.unshift(deck.pop())}}last=deck.pop();return NEWS[last]}
+function show(){cur=pick();var c=document.getElementById("card");c.style.animation="none";void c.offsetWidth;c.style.animation="";
+c.innerHTML='<div class="flag">'+cur.f+'</div><div class="country">'+cur.e+' '+cur.c+'</div><h2 class="title">'+cur.t+'</h2><p class="text">'+cur.x+'</p><a class="src" href="'+(cur.u||SRC)+'" target="_blank" rel="noopener">Читати джерело →</a>'}
+document.getElementById("next").onclick=show;
+document.getElementById("chips").onclick=function(e){var k=e.target.getAttribute("data-k");if(!k)return;filter=k;deck=[];var all=document.querySelectorAll(".chip");for(var i=0;i<all.length;i++){all[i].className="chip"+(all[i]===e.target?" on":"")}show()};
+fetch("news.json?t="+Date.now()).then(function(r){return r.json()}).then(function(d){if(d&&d.length){NEWS=d.concat(NEWS)}}).catch(function(){}).then(function(){deck=[];show()});
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
+</body>
+</html>
