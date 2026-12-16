@@ -62,7 +62,9 @@ def gather(urls, per_feed, limit, seen):
     queues = []
     for url in urls:
         try:
-            entries = feedparser.parse(url).entries[:per_feed]
+            feed = feedparser.parse(url)
+            entries = feed.entries[:per_feed]
+            print(f"Джерело {url}: статей {len(entries)}")
             queues.append([e for e in entries if e.get("link") and e.link not in seen])
         except Exception as ex:
             print("Пропускаю", url, ex)
@@ -72,6 +74,32 @@ def gather(urls, per_feed, limit, seen):
             if q and len(out) < limit:
                 out.append(q.pop(0))
     return out
+
+def preselect(client, entries, seen, keep):
+    """Один дешевий запит на пачку заголовків: лишає тільки ті, що можуть бути позитивними."""
+    chosen = []
+    for start in range(0, len(entries), 50):
+        chunk = entries[start:start + 50]
+        lines = "\n".join(f"{i}. {clean(e.get('title'))[:140]}" for i, e in enumerate(chunk))
+        prompt = ("Нижче заголовки українських новин. Поверни JSON-масив номерів тих, що можуть бути позитивними "
+                  "й не про війну, політику, кримінал, суди чи катастрофи: наука, технології, культура, освіта, спорт, "
+                  "економіка, відбудова, волонтерство, здоров'я, природа, цікаві люди, досягнення. "
+                  "Не більше 10 номерів. Відповідай тільки масивом, наприклад [1,5,8].\n\n" + lines)
+        try:
+            r = client.messages.create(model=MODEL, max_tokens=4000, messages=[{"role": "user", "content": prompt}])
+            txt = "".join(b.text for b in r.content if getattr(b, "type", "") == "text")
+            ids = json.loads(re.search(r"\[.*?\]", txt, re.S).group(0))
+            picked = {i for i in ids if isinstance(i, int) and 0 <= i < len(chunk)}
+        except Exception as ex:
+            print("Помилка відбору", ex)
+            continue
+        for i, e in enumerate(chunk):
+            if i in picked:
+                chosen.append(e)
+            else:
+                seen.add(e.link)
+    print(f"Відібрано з {len(entries)} заголовків: {len(chosen)}")
+    return chosen[:keep]
 
 def process(client, entries, ua, seen, added):
     for e in entries:
@@ -84,6 +112,7 @@ def process(client, entries, ua, seen, added):
             d = json.loads(re.search(r"\{.*\}", txt, re.S).group(0))
             seen.add(e.link)
             if not d.get("positive"):
+                print("Не позитивна:", clean(e.get("title"))[:80])
                 continue
             added.append({"f": flag("ua" if ua else d.get("country")),
                           "c": "Україна" if ua else (d.get("country_uk") or "Світ"),
@@ -100,10 +129,11 @@ def main():
     added = []
     process(client, gather(FEEDS_WORLD, 8, MAX_NEW_WORLD, seen), False, seen, added)
     n_world = len(added)
-    process(client, gather(FEEDS_UA, 25, MAX_NEW_UA, seen), True, seen, added)
+    ua_entries = gather(FEEDS_UA, 30, 150, seen)
+    process(client, preselect(client, ua_entries, seen, MAX_NEW_UA), True, seen, added)
     news = (added + news)[:KEEP]
     NEWS.write_text(json.dumps(news, ensure_ascii=False, indent=1), encoding="utf-8")
-    SEEN.write_text(json.dumps(sorted(seen)[-3000:]), encoding="utf-8")
+    SEEN.write_text(json.dumps(sorted(seen)[-4000:]), encoding="utf-8")
     print(f"Додано {len(added)} нових (світ: {n_world}, Україна: {len(added) - n_world}), усього {len(news)}")
 
 main()
