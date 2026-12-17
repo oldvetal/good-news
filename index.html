@@ -37,10 +37,14 @@ button{flex:1;font:inherit;font-weight:700;border:0;border-radius:16px;padding:1
 .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:440px;margin-bottom:16px}
 .chip{flex:none;padding:8px 14px;font-weight:600;font-size:.85rem;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px}
 .chip.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.top{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:440px}
+.top h1{margin:8px 0 20px}
+#theme{flex:none;width:46px;height:46px;padding:0;font-size:1.3rem;background:var(--card);border:1px solid var(--line);border-radius:50%;margin-bottom:12px}
+.pic{width:100%;height:190px;object-fit:cover;border-radius:16px;margin-bottom:16px;display:block;background:var(--line)}
 </style>
 </head>
 <body>
-<h1>🌈 Гарні новини зі світу</h1>
+<div class="top"><h1>🌈 Гарні новини зі світу</h1><button id="theme" aria-label="Змінити тему">🌙</button></div>
 <div class="chips" id="chips"><button class="chip on" data-k="all">Усі</button><button class="chip" data-k="u">🇺🇦 Україна</button><button class="chip" data-k="n">🐾 Природа і тварини</button><button class="chip" data-k="e">☀️ Екологія</button><button class="chip" data-k="h">💊 Здоров’я</button><button class="chip" data-k="p">🤝 Люди</button><button class="chip" data-k="a">🚗 Авто</button></div>
 <div class="card" id="card"></div>
 <div class="btns"><button id="share">Поділитися</button><button id="next">Ще одну ✨</button></div>
@@ -87,11 +91,17 @@ NEWS.forEach(function(n,i){n.e=META[i][0];n.k=META[i][1]});
 var filter="all";
 function pick(){if(!deck.length){NEWS.forEach(function(n,i){if(filter==="all"||n.k===filter||(filter==="u"&&n.f==="🇺🇦"))deck.push(i)});for(var i=deck.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=deck[i];deck[i]=deck[j];deck[j]=t}if(deck.length>1&&deck[deck.length-1]===last){deck.unshift(deck.pop())}}last=deck.pop();return NEWS[last]}
 function show(){cur=pick();var c=document.getElementById("card");c.style.animation="none";void c.offsetWidth;c.style.animation="";
-c.innerHTML='<div class="flag">'+cur.f+'</div><div class="country">'+cur.e+' '+cur.c+'</div><h2 class="title">'+cur.t+'</h2><p class="text">'+cur.x+'</p><a class="src" href="'+(cur.u||SRC)+'" target="_blank" rel="noopener">Читати джерело →</a>'}
+c.innerHTML=(cur.i?'<img class="pic" src="'+cur.i+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'<div class="flag">'+cur.f+'</div><div class="country">'+cur.e+' '+cur.c+'</div><h2 class="title">'+cur.t+'</h2><p class="text">'+cur.x+'</p><a class="src" href="'+(cur.u||SRC)+'" target="_blank" rel="noopener">Читати джерело →</a>'}
 document.getElementById("next").onclick=show;
 document.getElementById("chips").onclick=function(e){var k=e.target.getAttribute("data-k");if(!k)return;filter=k;deck=[];var all=document.querySelectorAll(".chip");for(var i=0;i<all.length;i++){all[i].className="chip"+(all[i]===e.target?" on":"")}show()};
 fetch("news.json?t="+Date.now()).then(function(r){return r.json()}).then(function(d){if(d&&d.length){NEWS=d.concat(NEWS)}}).catch(function(){}).then(function(){deck=[];show()});
 </script>
+<script>(function(){var r=document.documentElement,b=document.getElementById("theme");
+function sys(){return matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}
+function apply(t){r.setAttribute("data-theme",t);b.textContent=t==="dark"?"☀️":"🌙"}
+var saved=null;try{saved=localStorage.getItem("theme")}catch(e){}
+apply(saved||sys());
+b.onclick=function(){var t=r.getAttribute("data-theme")==="dark"?"light":"dark";apply(t);try{localStorage.setItem("theme",t)}catch(e){}}})();</script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
 </body>
 </html>
