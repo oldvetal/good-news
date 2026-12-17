@@ -58,6 +58,19 @@ def load(p):
     except Exception:
         return []
 
+def image_of(e):
+    """Шукає картинку новини в RSS (тільки https)."""
+    for key in ("media_content", "media_thumbnail"):
+        for m in e.get(key, []) or []:
+            if str(m.get("url", "")).startswith("https://"):
+                return m["url"]
+    for l in e.get("links", []) or []:
+        if str(l.get("type", "")).startswith("image") and str(l.get("href", "")).startswith("https://"):
+            return l["href"]
+    body = (e.get("content") or [{}])[0].get("value", "") + (e.get("summary") or "")
+    m = re.search(r'<img[^>]+src=["\']([^"\']+)', body)
+    return m.group(1) if m and m.group(1).startswith("https://") else None
+
 def gather(urls, per_feed, limit, seen):
     queues = []
     for url in urls:
@@ -119,7 +132,7 @@ def process(client, entries, ua, seen, added):
                           "t": d["title_uk"], "x": d["text_uk"], "u": e.link,
                           "e": d.get("emoji") or "✨",
                           "k": d.get("category") if d.get("category") in "nehpa" else "p",
-                          "d": datetime.now(timezone.utc).strftime("%Y-%m-%d")})
+                          "i": image_of(e), "d": datetime.now(timezone.utc).strftime("%Y-%m-%d")})
         except Exception as ex:
             print("Помилка обробки", e.get("link"), ex)
 
