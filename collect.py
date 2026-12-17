@@ -5,11 +5,21 @@ from pathlib import Path
 import feedparser
 from anthropic import Anthropic
 
-FEEDS_WORLD = [
+FEEDS_WORLD = [   # «добрі» сайти: майже все підходить
     "https://www.goodnewsnetwork.org/feed/",
     "https://www.positive.news/feed/",
     "https://www.optimistdaily.com/feed/",
     "https://reasonstobecheerful.world/feed/",
+]
+FEEDS_GENERAL = [   # загальні сайти: заголовки спершу відбираємо, потім обробляємо
+    "https://www.sciencealert.com/feed",
+    "https://www.zmescience.com/feed/",
+    "https://news.mongabay.com/feed/",
+    "https://www.sciencedaily.com/rss/top/science.xml",
+    "https://www.sciencedaily.com/rss/health_medicine.xml",
+    "https://electrek.co/feed/",
+    "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml",
+    "https://www.nasa.gov/rss/dyn/breaking_news.rss",
 ]
 # Українські джерела: загальні новини, тому Claude відбирає з них тільки позитивне
 FEEDS_UA = [
@@ -18,9 +28,11 @@ FEEDS_UA = [
     "https://rss.unian.net/site/news_ukr.rss",
     "https://mezha.media/feed/",
     "https://ukrainer.net/feed/",
+    "https://nv.ua/ukr/allnews/"
 ]
 MODEL = os.environ.get("CLAUDE_MODEL", "claude-haiku-5-5")
-MAX_NEW_WORLD = 12   # скільки нових світових статей обробляти за запуск
+MAX_NEW_WORLD = 25   # скільки нових статей із «добрих» сайтів обробляти за запуск
+MAX_NEW_GENERAL = 15 # скільки нових статей із загальних сайтів
 MAX_NEW_UA = 15      # скільки нових українських статей обробляти за запуск
 KEEP = 300
 NEWS, SEEN = Path("news.json"), Path("processed.json")
@@ -94,7 +106,7 @@ def preselect(client, entries, seen, keep):
     for start in range(0, len(entries), 50):
         chunk = entries[start:start + 50]
         lines = "\n".join(f"{i}. {clean(e.get('title'))[:140]}" for i, e in enumerate(chunk))
-        prompt = ("Нижче заголовки українських новин. Поверни JSON-масив номерів тих, що можуть бути позитивними "
+        prompt = ("Нижче заголовки новин. Поверни JSON-масив номерів тих, що можуть бути позитивними "
                   "й не про війну, політику, кримінал, суди чи катастрофи: наука, технології, культура, освіта, спорт, "
                   "економіка, відбудова, волонтерство, здоров'я, природа, цікаві люди, досягнення. "
                   "Не більше 10 номерів. Відповідай тільки масивом, наприклад [1,5,8].\n\n" + lines)
@@ -140,7 +152,8 @@ def main():
     client = Anthropic()
     news, seen = load(NEWS), set(load(SEEN))
     added = []
-    process(client, gather(FEEDS_WORLD, 8, MAX_NEW_WORLD, seen), False, seen, added)
+    process(client, gather(FEEDS_WORLD, 20, MAX_NEW_WORLD, seen), False, seen, added)
+    process(client, preselect(client, gather(FEEDS_GENERAL, 25, 150, seen), seen, MAX_NEW_GENERAL), False, seen, added)
     n_world = len(added)
     ua_entries = gather(FEEDS_UA, 30, 150, seen)
     process(client, preselect(client, ua_entries, seen, MAX_NEW_UA), True, seen, added)
