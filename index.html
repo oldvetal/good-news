@@ -41,11 +41,18 @@ button{flex:1;font:inherit;font-weight:700;border:0;border-radius:16px;padding:1
 .top h1{margin:8px 0 20px}
 #theme{flex:none;width:46px;height:46px;padding:0;font-size:1.3rem;background:var(--card);border:1px solid var(--line);border-radius:50%;margin-bottom:12px}
 .pic{width:100%;height:190px;object-fit:cover;border-radius:16px;margin-bottom:16px;display:block;background:var(--line)}
+.card{position:relative;touch-action:pan-y}
+.heart{position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:50%;padding:0;font-size:1.2rem;background:var(--card);border:1px solid var(--line);flex:none}
+.meta{font-size:.8rem;color:var(--muted);margin:0 0 6px;line-height:1.4}
+.rep{color:var(--muted)}
+.src{display:inline-block;margin-top:10px}
+.sel{max-width:440px;width:100%;box-sizing:border-box;margin-bottom:16px;padding:12px 14px;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:14px}
 </style>
 </head>
 <body>
 <div class="top"><h1>🌈 Гарні новини зі світу</h1><button id="theme" aria-label="Змінити тему">🌙</button></div>
-<div class="chips" id="chips"><button class="chip on" data-k="all">Усі</button><button class="chip" data-k="u">🇺🇦 Україна</button><button class="chip" data-k="n">🐾 Природа і тварини</button><button class="chip" data-k="e">☀️ Екологія</button><button class="chip" data-k="h">💊 Здоров’я</button><button class="chip" data-k="p">🤝 Люди</button><button class="chip" data-k="a">🚗 Авто</button></div>
+<div class="chips" id="chips"><button class="chip on" data-k="all">Усі</button><button class="chip" data-k="u">🇺🇦 Україна</button><button class="chip" data-k="n">🐾 Природа і тварини</button><button class="chip" data-k="e">☀️ Екологія</button><button class="chip" data-k="h">💊 Здоров’я</button><button class="chip" data-k="p">🤝 Люди</button><button class="chip" data-k="a">🚗 Авто</button><button class="chip" data-k="f">❤️ Збережені</button></div>
+<select id="country" class="sel" aria-label="Країна"></select>
 <div class="card" id="card"></div>
 <div class="btns"><button id="share">Поділитися</button><button id="next">Ще одну ✨</button></div>
 <p class="note">Короткі переклади й перекази новин із добрих джерел. Повна історія — за посиланням на джерело.</p>
@@ -79,22 +86,76 @@ var NEWS=[
 {f:"🇺🇦",c:"Україна, Стебник",t:"Рятувальники визволили косулю, що застрягла в паркані",x:"У Стебнику на Дрогобиччині рятувальники та поліцейські визволили дику косулю, яка застрягла в металевому паркані.",u:"https://galinfo.com.ua/news/na_drogobychchyni_ryatuvalnyky_ta_politseyski_vryatuvaly_lisovu_kosulyu_yaka_zastryagla_v_parkani_449490"},
 {f:"🇵🇱",c:"Польща",t:"З болота врятували стадо зубрів",x:"У Польщі тваринам прийшли на допомогу, і з болота вдалося врятувати цілу групу зубрів.",u:"https://ua.korrespondent.net/world/4935745-u-polschi-iz-bolota-vriatuvaly-stado-zubriv"}
 ];
-var deck=[],last=-1,cur=null;
-function pick(){if(!deck.length){deck=NEWS.map(function(_,i){return i});for(var i=deck.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=deck[i];deck[i]=deck[j];deck[j]=t}if(deck[deck.length-1]===last&&deck.length>1){deck.unshift(deck.pop())}}last=deck.pop();return NEWS[last]}
-function show(){cur=pick();var c=document.getElementById("card");c.style.animation="none";void c.offsetWidth;c.style.animation="";
-c.innerHTML='<div class="flag">'+cur.f+'</div><div class="country">'+cur.c+'</div><h2 class="title">'+cur.t+'</h2><p class="text">'+cur.x+'</p><a class="src" href="'+SRC+'" target="_blank" rel="noopener">Читати джерело →</a>'}
-document.getElementById("next").onclick=show;
-document.getElementById("share").onclick=function(){var s=cur.f+" "+cur.t+"\n"+cur.x;try{if(navigator.share){navigator.share({text:s});return}if(navigator.clipboard){navigator.clipboard.writeText(s);this.textContent="Скопійовано ✓";var b=this;setTimeout(function(){b.textContent="Поділитися"},1500)}}catch(e){}};
 var META=[["🐋","n"],["🐾","n"],["🗣️","p"],["💊","h"],["🦡","n"],["☀️","e"],["💧","p"],["🏠","p"],["🏫","e"],["🤝","p"]];
 META.push(["🚗","a"],["🚗","a"],["🚗","a"],["🚗","a"],["🚗","a"],["🚤","a"],["🐕","n"],["🐱","n"],["🦌","n"],["🦌","n"],["🐿️","n"],["🦭","n"],["🐾","n"],["🦅","n"],["🦌","n"],["🦬","n"]);
 NEWS.forEach(function(n,i){n.e=META[i][0];n.k=META[i][1]});
-var filter="all";
-function pick(){if(!deck.length){NEWS.forEach(function(n,i){if(filter==="all"||n.k===filter||(filter==="u"&&n.f==="🇺🇦"))deck.push(i)});for(var i=deck.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=deck[i];deck[i]=deck[j];deck[j]=t}if(deck.length>1&&deck[deck.length-1]===last){deck.unshift(deck.pop())}}last=deck.pop();return NEWS[last]}
-function show(){cur=pick();var c=document.getElementById("card");c.style.animation="none";void c.offsetWidth;c.style.animation="";
-c.innerHTML=(cur.i?'<img class="pic" src="'+cur.i+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'<div class="flag">'+cur.f+'</div><div class="country">'+cur.e+' '+cur.c+'</div><h2 class="title">'+cur.t+'</h2><p class="text">'+cur.x+'</p><a class="src" href="'+(cur.u||SRC)+'" target="_blank" rel="noopener">Читати джерело →</a>'}
-document.getElementById("next").onclick=show;
-document.getElementById("chips").onclick=function(e){var k=e.target.getAttribute("data-k");if(!k)return;filter=k;deck=[];var all=document.querySelectorAll(".chip");for(var i=0;i<all.length;i++){all[i].className="chip"+(all[i]===e.target?" on":"")}show()};
-fetch("news.json?t="+Date.now()).then(function(r){return r.json()}).then(function(d){if(d&&d.length){NEWS=d.concat(NEWS)}}).catch(function(){}).then(function(){deck=[];show()});
+var CF="all",filter="all",deck=[],last=null,cur=null,hist=[];
+function ld(k){try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return[]}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var seen=ld("gn_seen"),favs=ld("gn_fav");
+function key(n){return n.t}
+function esc(t){return String(t==null?"":t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function hid(n){var h=0,k=key(n);for(var i=0;i<k.length;i++){h=(h*31+k.charCodeAt(i))>>>0}return"n"+h.toString(36)}
+function host(u){try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return""}}
+var MON=["січня","лютого","березня","квітня","травня","червня","липня","серпня","вересня","жовтня","листопада","грудня"];
+function dt(d){var m=/^(\d+)-(\d+)-(\d+)$/.exec(d||"");return m?(+m[3])+" "+MON[+m[2]-1]:""}
+function ok(n){
+if(filter==="f"&&favs.indexOf(key(n))<0)return false;
+if(filter==="u"&&n.f!=="🇺🇦")return false;
+if(filter!=="all"&&filter!=="f"&&filter!=="u"&&n.k!==filter)return false;
+if(CF!=="all"&&n.f!==CF)return false;return true}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function isSeen(i){return seen.indexOf(key(NEWS[i]))>=0}
+function build(){
+var c=[];NEWS.forEach(function(n,i){if(ok(n))c.push(i)});
+var u=c.filter(function(i){return !isSeen(i)}),s=c.filter(isSeen);
+if(!u.length&&s.length){var ks=s.map(function(i){return key(NEWS[i])});seen=seen.filter(function(k){return ks.indexOf(k)<0});sv("gn_seen",seen);u=s;s=[]}
+deck=shuffle(s).concat(shuffle(u));
+if(deck.length>1&&deck[deck.length-1]===last){deck.unshift(deck.pop())}}
+function rep(n){return"https://github.com/oldvetal/good-news/issues/new?title="+encodeURIComponent("Неточність: "+n.t)+"&body="+encodeURIComponent("Новина: "+n.t+"\nПосилання: "+(n.u||"")+"\n\nЩо не так:\n")}
+function render(n){
+var c=document.getElementById("card");c.style.animation="none";void c.offsetWidth;c.style.animation="";
+if(!n){cur=null;c.innerHTML='<p class="text">Тут поки нічого немає. Спробуйте іншу категорію чи країну.</p>';return}
+cur=n;var d=dt(n.d),h=host(n.u||SRC);
+c.innerHTML=(n.i?'<img class="pic" src="'+esc(n.i)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')
++'<button class="heart" id="heart" aria-label="В обране">'+(favs.indexOf(key(n))>=0?"❤️":"🤍")+'</button>'
++'<div class="flag">'+n.f+'</div><div class="country">'+esc(n.e)+' '+esc(n.c)+'</div>'
++'<h2 class="title">'+esc(n.t)+'</h2><p class="text">'+esc(n.x)+'</p>'
++'<div class="meta">Джерело: '+esc(h)+(d?" · "+d:"")+'</div>'
++'<div class="meta">🤖 Переказ зроблено ШІ · <a class="rep" target="_blank" rel="noopener" href="'+rep(n)+'">Повідомити про неточність</a></div>'
++'<a class="src" href="'+esc(n.u||SRC)+'" target="_blank" rel="noopener">Читати джерело →</a>';
+document.getElementById("heart").onclick=function(){var k=key(n),i=favs.indexOf(k);if(i<0)favs.push(k);else favs.splice(i,1);sv("gn_fav",favs);this.textContent=i<0?"❤️":"🤍"}}
+function show(back){
+var n;
+if(back){if(hist.length<2)return;hist.pop();n=NEWS[hist[hist.length-1]]}
+else{if(!deck.length)build();var i=deck.pop();if(i===undefined){render(null);return}
+last=i;n=NEWS[i];hist.push(i);if(hist.length>50)hist.shift();
+var k=key(n);if(seen.indexOf(k)<0){seen.push(k);sv("gn_seen",seen.slice(-600))}}
+render(n)}
+function reset(){deck=[];hist=[];show()}
+document.getElementById("next").onclick=function(){show()};
+document.getElementById("share").onclick=function(){
+if(!cur)return;var b=this,url=location.origin+location.pathname+"#"+hid(cur),t=cur.f+" "+cur.t+"\n"+cur.x;
+try{if(navigator.share){navigator.share({text:t,url:url});return}
+navigator.clipboard.writeText(t+"\n"+url);b.textContent="Скопійовано ✓";setTimeout(function(){b.textContent="Поділитися"},1500)}catch(e){}};
+document.getElementById("chips").onclick=function(e){
+var k=e.target.getAttribute("data-k");if(!k)return;filter=k;
+var all=document.querySelectorAll(".chip");for(var i=0;i<all.length;i++){all[i].className="chip"+(all[i]===e.target?" on":"")}
+reset()};
+document.getElementById("country").onchange=function(){CF=this.value;reset()};
+var tx=null,cardEl=document.getElementById("card");
+cardEl.addEventListener("touchstart",function(e){tx=e.touches[0].clientX},{passive:true});
+cardEl.addEventListener("touchend",function(e){
+if(tx===null)return;var dx=e.changedTouches[0].clientX-tx;tx=null;
+if(Math.abs(dx)>60){try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}show(dx>0)}},{passive:true});
+function fillCountries(){
+var m={};NEWS.forEach(function(n){if(!m[n.f])m[n.f]=String(n.c).split(",")[0].trim()});
+var ks=Object.keys(m).sort(function(a,b){return m[a].localeCompare(m[b],"uk")});
+document.getElementById("country").innerHTML='<option value="all">🌐 Усі країни</option>'+ks.map(function(f){return'<option value="'+f+'">'+f+' '+esc(m[f])+'</option>'}).join("")}
+fetch("news.json?t="+Date.now()).then(function(r){return r.json()}).then(function(d){if(d&&d.length){NEWS=d.concat(NEWS)}}).catch(function(){}).then(function(){
+fillCountries();var h=location.hash.slice(1),first=null;
+if(h){NEWS.forEach(function(n){if(!first&&hid(n)===h)first=n})}
+if(first){hist.push(NEWS.indexOf(first));render(first)}else{show()}});
 </script>
 <script>(function(){var r=document.documentElement,b=document.getElementById("theme");
 function sys(){return matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}
