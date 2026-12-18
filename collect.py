@@ -2,7 +2,12 @@
 import json, os, re, html
 from datetime import datetime, timezone
 from pathlib import Path
+import urllib.request
 import feedparser
+try:
+    import trafilatura
+except ImportError:
+    trafilatura = None
 from anthropic import Anthropic
 
 FEEDS_WORLD = [   # «добрі» сайти: майже все підходить
@@ -37,6 +42,7 @@ MIN_MOOD = 2         # новини з настроєм нижче цього ч
 MAX_NEW_UA = 15      # скільки нових українських статей обробляти за запуск
 KEEP = 300
 NEWS, SEEN = Path("news.json"), Path("processed.json")
+BROWSER = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 
 PROMPT = """Ти редактор застосунку з гарними новинами. Мета: людина читає новину й не відчуває тривоги, смутку чи злості.
 Нижче стаття з RSS. Відповідай ТІЛЬКИ одним JSON-об'єктом без пояснень:
@@ -49,6 +55,7 @@ mood: 0 = нейтрально або нудно; 10 = дуже радісна, 
 Правила:
 - Новина підходить, якщо її головна думка не негативна. Нейтральні добрі новини теж підходять (відкрили, запустили, знайшли, відбудували, ухвалили корисне).
 - Історія зі складним початком і добрим фіналом підходить, якщо головний саме добрий фінал (одужала, врятували, відбудували).
+- Нейтральна добра новина (відкриття, запуск, дослідження) має mood 3-5, а не 0.
 - Не підходять: війна, насильство, злочини, смерті, аварії й катастрофи як головна тема, скандали, політичні сварки, страхи й загрози, реклама, думки, добірки, огляди товарів.
 - Якщо тексту замало, щоб переказати конкретні факти (є лише заголовок чи анонс), став mood=0.
 - category: n=природа і тварини, e=екологія і енергія, h=здоров'я, p=люди і суспільство, a=авто і транспорт.
@@ -68,6 +75,18 @@ UA_HINT = """
 Це українське джерело з новинами на будь-які теми. Шукай позитивне поза війною: наука, технології, культура, освіта, спорт, економіка, відбудова, волонтерство, здоров'я, природа, цікаві люди.
 Новини про бойові дії, удари, втрати, мобілізацію, політику, корупцію, суди й кримінал — негативність став не менше 7, навіть якщо вони «успішні».
 Країна: ua."""
+
+def fulltext(url):
+    """Відкриває статтю й повертає її основний текст (або порожній рядок, якщо не вийшло)."""
+    if trafilatura is None:
+        return ""
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": BROWSER})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            page = r.read(1_500_000).decode("utf-8", "ignore")
+        return (trafilatura.extract(page) or "")[:3500]
+    except Exception:
+        return ""
 
 def clean(t):
     return html.unescape(re.sub(r"<[^>]+>", " ", t or "")).strip()[:1500]
@@ -100,7 +119,7 @@ def gather(urls, per_feed, limit, seen):
     queues = []
     for url in urls:
         try:
-            feed = feedparser.parse(url)
+            feed = feedparser.parse(url, agent=BROWSER)
             entries = feed.entries[:per_feed]
             print(f"Джерело {url}: статей {len(entries)}")
             queues.append([e for e in entries if e.get("link") and e.link not in seen])
@@ -148,7 +167,10 @@ def num(v, default):
 def process(client, entries, ua, seen, added):
     for e in entries:
         try:
-            prompt = PROMPT.replace("{title}", clean(e.get("title"))).replace("{summary}", clean(e.get("summary")))
+            body = fulltext(e.link)
+            if len(body) < 300:
+                body = clean(e.get("summary"))
+            prompt = PROMPT.replace("{title}", clean(e.get("title"))).replace("{summary}", body)
             if ua:
                 prompt += UA_HINT
             r = client.messages.create(model=MODEL, max_tokens=4000, messages=[{"role": "user", "content": prompt}])
@@ -206,6 +228,6 @@ def main():
     news = (added + news)[:KEEP]
     NEWS.write_text(json.dumps(news, ensure_ascii=False, indent=1), encoding="utf-8")
     SEEN.write_text(json.dumps(sorted(seen)[-4000:]), encoding="utf-8")
-    print(f"Додано {len(added)} нових, усього {len(news)}")
+    print(f"Додано {len(added)} нових (світ: {n_world}, Україна: {len(added) - n_world}), усього {len(news)}")
 
 main()
