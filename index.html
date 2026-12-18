@@ -93,6 +93,8 @@ var CF="all",filter="all",deck=[],last=null,cur=null,hist=[];
 function ld(k){try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return[]}}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 var seen=ld("gn_seen"),favs=ld("gn_fav");
+function savePref(){try{localStorage.setItem("gn_pref",JSON.stringify({f:filter,c:CF}))}catch(e){}}
+try{var P=JSON.parse(localStorage.getItem("gn_pref"))||{};filter=P.f||"all";CF=P.c||"all"}catch(e){}
 function key(n){return n.t}
 function esc(t){return String(t==null?"":t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function hid(n){var h=0,k=key(n);for(var i=0;i<k.length;i++){h=(h*31+k.charCodeAt(i))>>>0}return"n"+h.toString(36)}
@@ -141,19 +143,25 @@ navigator.clipboard.writeText(t+"\n"+url);b.textContent="Скопійовано 
 document.getElementById("chips").onclick=function(e){
 var k=e.target.getAttribute("data-k");if(!k)return;filter=k;
 var all=document.querySelectorAll(".chip");for(var i=0;i<all.length;i++){all[i].className="chip"+(all[i]===e.target?" on":"")}
-reset()};
-document.getElementById("country").onchange=function(){CF=this.value;reset()};
+savePref();reset()};
+document.getElementById("country").onchange=function(){CF=this.value;savePref();reset()};
 var tx=null,cardEl=document.getElementById("card");
 cardEl.addEventListener("touchstart",function(e){tx=e.touches[0].clientX},{passive:true});
 cardEl.addEventListener("touchend",function(e){
 if(tx===null)return;var dx=e.changedTouches[0].clientX-tx;tx=null;
 if(Math.abs(dx)>60){try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}show(dx>0)}},{passive:true});
+function restoreUI(){
+var s=document.getElementById("country");
+if(CF!=="all"&&!s.querySelector('option[value="'+CF+'"]'))CF="all";
+s.value=CF;
+var all=document.querySelectorAll(".chip");
+for(var i=0;i<all.length;i++){all[i].className="chip"+(all[i].getAttribute("data-k")===filter?" on":"")}}
 function fillCountries(){
 var m={};NEWS.forEach(function(n){if(!m[n.f])m[n.f]=String(n.c).split(",")[0].trim()});
 var ks=Object.keys(m).sort(function(a,b){return m[a].localeCompare(m[b],"uk")});
 document.getElementById("country").innerHTML='<option value="all">🌐 Усі країни</option>'+ks.map(function(f){return'<option value="'+f+'">'+f+' '+esc(m[f])+'</option>'}).join("")}
 fetch("news.json?t="+Date.now()).then(function(r){return r.json()}).then(function(d){if(d&&d.length){NEWS=d.concat(NEWS)}}).catch(function(){}).then(function(){
-fillCountries();var h=location.hash.slice(1),first=null;
+fillCountries();restoreUI();var h=location.hash.slice(1),first=null;
 if(h){NEWS.forEach(function(n){if(!first&&hid(n)===h)first=n})}
 if(first){hist.push(NEWS.indexOf(first));render(first)}else{show()}});
 </script>
