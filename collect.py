@@ -28,7 +28,6 @@ FEEDS_UA = [
     "https://rss.unian.net/site/news_ukr.rss",
     "https://mezha.media/feed/",
     "https://ukrainer.net/feed/",
-    "https://nv.ua/ukr/allnews/"
 ]
 MODEL = os.environ.get("CLAUDE_MODEL", "claude-haiku-5-5")
 MAX_NEW_WORLD = 25   # скільки нових статей із «добрих» сайтів обробляти за запуск
@@ -148,6 +147,31 @@ def process(client, entries, ua, seen, added):
         except Exception as ex:
             print("Помилка обробки", e.get("link"), ex)
 
+def dedupe(client, news, added):
+    """Прибирає повтори: спершу за схожістю заголовків, потім одним запитом до Claude."""
+    from difflib import SequenceMatcher
+    known = [n["t"] for n in news[:80]]
+    uniq = []
+    for a in added:
+        if all(SequenceMatcher(None, a["t"].lower(), t.lower()).ratio() < 0.8 for t in known + [u["t"] for u in uniq]):
+            uniq.append(a)
+    if not uniq or not known:
+        return uniq
+    old = "\n".join("- " + t for t in known)
+    new = "\n".join(f"{i}. {a['t']} — {a['x'][:120]}" for i, a in enumerate(uniq))
+    prompt = ("Є список вже опублікованих новин і список нових. Поверни JSON-масив номерів НОВИХ новин, які розповідають "
+              "про ту саму подію, що вже опублікована або що нова новина з меншим номером. Якщо повторів немає, поверни []. "
+              "Відповідай тільки масивом.\n\nОпубліковані:\n" + old + "\n\nНові:\n" + new)
+    try:
+        r = client.messages.create(model=MODEL, max_tokens=4000, messages=[{"role": "user", "content": prompt}])
+        txt = "".join(b.text for b in r.content if getattr(b, "type", "") == "text")
+        drop = {i for i in json.loads(re.search(r"\[.*?\]", txt, re.S).group(0)) if isinstance(i, int)}
+        print(f"Дублів відкинуто: {len(drop)}")
+        return [a for i, a in enumerate(uniq) if i not in drop]
+    except Exception as ex:
+        print("Помилка перевірки дублів", ex)
+        return uniq
+
 def main():
     client = Anthropic()
     news, seen = load(NEWS), set(load(SEEN))
@@ -157,9 +181,10 @@ def main():
     n_world = len(added)
     ua_entries = gather(FEEDS_UA, 30, 150, seen)
     process(client, preselect(client, ua_entries, seen, MAX_NEW_UA), True, seen, added)
+    added = dedupe(client, news, added)
     news = (added + news)[:KEEP]
     NEWS.write_text(json.dumps(news, ensure_ascii=False, indent=1), encoding="utf-8")
     SEEN.write_text(json.dumps(sorted(seen)[-4000:]), encoding="utf-8")
-    print(f"Додано {len(added)} нових (світ: {n_world}, Україна: {len(added) - n_world}), усього {len(news)}")
+    print(f"Додано {len(added)} нових, усього {len(news)}")
 
 main()
