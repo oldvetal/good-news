@@ -26,7 +26,8 @@ def pick(news, posted):
         return None
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     recent = [n for n in fresh if n.get("d") == today] or fresh[:10]   # news: найновіші першими
-    return random.choice([n for n in recent if n.get("i")] or recent)
+    best = sorted(recent, key=lambda n: n.get("m", 0), reverse=True)[:3]   # найнастрійніші
+    return random.choice([n for n in best if n.get("i")] or best)
 
 def message(n):
     return (f"{n['f']} <b>{html.escape(n['t'])}</b>\n\n{html.escape(n['x'])}\n\n"
